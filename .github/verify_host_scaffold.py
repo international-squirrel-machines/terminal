@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 SOURCE_REVISION = "98f5c515602d6a5f3428cb543b7c2596f46ca887"
-EXPECTED = json.loads("{\n  \"screen\": [\n    \"Z\",\n    \"é�\"\n  ]\n}")
+EXPECTED = {"screen": ["Z", "é�"], "rejected": "terminal stream has ended"}
 
 
 def load_reference(path, name):
@@ -25,7 +25,13 @@ def exercise(device):
     terminal.feed(bytes([0xc3]))
     terminal.feed(bytes([0xa9, 0xc3]))
     terminal.finish()
-    return {"screen": list(terminal.screen())}
+    try:
+        terminal.feed(b"late")
+    except RuntimeError as error:
+        rejected = str(error)
+    else:
+        raise AssertionError("Input after the end of the stream was accepted")
+    return {"screen": list(terminal.screen()), "rejected": rejected}
 
 
 def revision(repo):
